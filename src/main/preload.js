@@ -11,9 +11,10 @@ contextBridge.exposeInMainWorld('pw', {
   pickFolder: (from) => ipcRenderer.invoke('pick-folder', from),
   confirm: (opts) => ipcRenderer.invoke('confirm', opts),
   branch: (cwd) => ipcRenderer.invoke('branch', cwd),
+  usage: (sessions) => ipcRenderer.invoke('usage', sessions),
   notify: (n) => ipcRenderer.send('notify', n),
   status: (s) => ipcRenderer.send('status', s),
   openExternal: (url) => ipcRenderer.send('open-external', url),
   filePath: (file) => webUtils.getPathForFile(file),
-  onData: on('data'), onExit: on('exit'), onHook: on('hook'), onCommand: on('command'), onVisible: on('visible'),
+  onData: on('data'), onExit: on('exit'), onHook: on('hook'), onLimits: on('limits'), onCommand: on('command'), onVisible: on('visible'),
 });

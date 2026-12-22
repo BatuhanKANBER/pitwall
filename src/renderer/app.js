@@ -3,17 +3,20 @@ import { Scene } from './scene.js';
 import { Term } from './terminals.js';
 import { LIVERIES, drawCar } from './car.js';
 import { play, setMuted } from './sound.js';
+import { StatsPanel } from './statspanel.js';
+import stats from '../shared/stats.js';
 
 const $ = (id) => document.getElementById(id);
 const pw = window.pw;
 const cars = new Map(); // id -> { id, num, name, named, cwd, livery, branch, resume, st, term, ui }
-const settings = { muted: false, font: 13, dock: 0.56, autoClaude: true, recents: [] };
+const settings = { muted: false, font: 13, dock: 0.56, autoClaude: true, recents: [], stats: { hidden: false, week: false } };
 let home = '';
 let open = []; // kokpitte görünen terminaller, en fazla 3
 let active = null;
 let lastActive = null;
 let maxed = false;
 let scene;
+let panel;
 
 // ---------- küçük yardımcılar ----------
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -55,7 +58,7 @@ async function createCar({ cwd, name, livery, claude = false, num, named, sessio
   if (!num || used.has(num)) for (num = 1; used.has(num); num++);
   if (livery == null) livery = freeLivery();
   const id = Math.random().toString(36).slice(2, 10).padEnd(8, 'x');
-  const c = { id, num, cwd, name: name || state.base(cwd) || 'ev', named: named ?? !!name, livery: livery % LIVERIES.length, branch: '', resume: session || null, st: state.initial({ since: Date.now() }), boot };
+  const c = { id, num, cwd, name: name || state.base(cwd) || 'ev', named: named ?? !!name, livery: livery % LIVERIES.length, branch: '', resume: session || null, st: state.initial({ since: Date.now() }), stat: stats.fresh(), boot };
   c.term = new Term(id, settings.font, {
     event: (ev) => dispatch(c, ev), link: (u) => pw.openExternal(u), claude: () => c.st.claude,
     cwd: (p) => {
@@ -100,6 +103,7 @@ function removeCar(id) {
 function dispatch(c, ev) {
   if (!cars.has(c.id)) return;
   const before = c.st;
+  c.stat = stats.tally(c.stat, before.status, ev);
   const now = (c.st = state.apply(before, ev));
   if (now === before) return;
   if (ev.type === 'hook' && ev.name === 'PreToolUse') scene.boost(c.id);
@@ -197,7 +201,7 @@ function render() {
   put($('track-empty'), all.length ? "Pist boş. Bir terminalde Claude'a iş verince aracı burada tura çıkar." : 'Garaj boş. İlk aracını ⌘N ile getir.');
   for (const c of all) { refresh(c); for (const u of Object.values(c.ui)) u.root.classList.toggle('active', c.id === active); }
   pw.status({ racing: racing.length, pit: q.filter((c) => !(c.id === active && document.hasFocus())).length });
-  scene.selected = active; scene.settle();
+  scene.selected = active; scene.settle(); panel?.drawCar();
 }
 setInterval(() => {
   const now = Date.now();
@@ -205,6 +209,7 @@ setInterval(() => {
     if (c.st.status === 'pit') put(c.ui.pit.time, clock(now - c.st.since));
     else if (c.st.status === 'racing') { put(c.ui.racing.time, clock(now - c.st.since)); put(c.ui.racing.laps, `${c.laps || 0} tur`); }
   }
+  panel?.drawCar();
 }, 500);
 
 // ---------- kokpit ----------
@@ -219,7 +224,7 @@ function setOpen(next, focus = next[next.length - 1] ?? null) {
   for (const id of open) if (!next.includes(id)) { const c = cars.get(id); if (c) { c.term.hide(); c.pane?.root.remove(); c.pane = null; } }
   open = next; if (active) lastActive = active; active = focus;
   // Sonucunu görüp ayrıldığın araç garaja döner.
-  for (const id of left) { const c = cars.get(id); if (c) c.st = state.apply(c.st, { type: 'ack' }); }
+  for (const id of left) { const c = cars.get(id); if (c) { c.stat = stats.tally(c.stat, c.st.status); c.st = state.apply(c.st, { type: 'ack' }); } }
   const dock = $('dock'); dock.hidden = $('splitter').hidden = !open.length;
   if (!open.length) maxed = false;
   dock.classList.toggle('multi', open.length > 1);
@@ -295,6 +300,7 @@ function command(name, arg) {
     case 'font': settings.font = arg ? Math.max(9, Math.min(24, settings.font + arg)) : 13; cars.forEach((c) => c.term.font(settings.font)); return save();
     case 'clear': return cars.get(active)?.term.x.clear();
     case 'find': return find();
+    case 'stats': return panel.toggle();
     case 'mute': settings.muted = !settings.muted; showMute(); return save();
   }
 }
@@ -336,9 +342,12 @@ async function main() {
     lane: () => $('pit').getBoundingClientRect().left + 21,
     onLap: (id) => { const c = cars.get(id); if (c) c.laps = (c.laps || 0) + 1; }, onArrive: () => {},
   });
+  settings.stats = { hidden: false, week: false, ...settings.stats };
+  panel = new StatsPanel({ root: $('stats'), usage: pw.usage, car: () => cars.get(active), cars: () => [...cars.values()], changed: () => { scene.settle(); save(); }, saved: save }, settings.stats);
   showMute(); layoutDock();
   pw.onData((id, d) => cars.get(id)?.term.x.write(d));
-  pw.onHook((id, name, data) => { const c = cars.get(id); if (c) { if (name === 'UserPromptSubmit') c.laps = 0; dispatch(c, { type: 'hook', name, data }); } });
+  pw.onHook((id, name, data) => { const c = cars.get(id); if (c) { if (name === 'UserPromptSubmit') c.laps = 0; if (name === 'SessionStart') c.context = null; dispatch(c, { type: 'hook', name, data }); } });
+  pw.onLimits((id, d) => { const c = cars.get(id); if (c && d.context != null) c.context = d.context; panel.setLimits(d.limits); });
   pw.onExit((id) => { const c = cars.get(id); if (c) { control(c, 'yarıştan çekildi, terminal kapandı'); removeCar(id); } });
   pw.onCommand(command);
   pw.onVisible((v) => { scene.running = v; scene.dirty = true; });

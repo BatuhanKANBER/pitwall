@@ -34,6 +34,18 @@
     <div class="col-head"><h2>Pit</h2><span class="count" id="n-pit">0</span><button class="next" id="next" hidden>Sıradaki <kbd>⌘J</kbd></button></div>
     <div class="list" id="pit"></div>
     <p class="empty" id="pit-empty">Pit boş. İzin isteyen, işini bitiren ya da bildirim gönderen araçlar buraya girer.</p>
+    <section class="stats" id="stats" aria-label="İstatistikler">
+      <button class="st-head" id="st-toggle" aria-controls="st-body" title="Göster ya da gizle (⌘I)"><h2>İstatistikler</h2><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>
+      <div id="st-body">
+        <h3 id="st-car"></h3>
+        <dl id="st-car-list"></dl>
+        <div class="st-limits" id="st-limits"></div>
+        <div class="st-row"><h3 id="st-title"></h3><button id="st-range"></button></div>
+        <div class="st-tiles" id="st-tiles"></div>
+        <div class="st-bars" id="st-bars" role="group" aria-label="Günlük yazılan token"></div>
+        <p class="sub" id="st-models"></p>
+      </div>
+    </section>
   </section>
 </main>
 <canvas id="ground" aria-hidden="true"></canvas>

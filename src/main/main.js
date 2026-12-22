@@ -4,6 +4,7 @@ const os = require('os');
 const path = require('path');
 const pty = require('node-pty');
 const { startHookServer } = require('./hooks');
+const { startUsage } = require('./usage');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SHELL_DIR = path.join(ROOT, 'src', 'shell');
@@ -111,6 +112,8 @@ ipcMain.handle('branch', (_e, cwd) => {
     }
   } catch { return ''; }
 });
+const usage = startUsage();
+ipcMain.handle('usage', (_e, sessions) => usage(Array.isArray(sessions) ? sessions.map(String) : []));
 ipcMain.on('notify', (_e, { id, title, body }) => {
   if (!Notification.isSupported()) return;
   const n = new Notification({ title, body, silent: true });
@@ -163,7 +166,7 @@ function buildMenu() {
       ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => cmd(`${n}. Araç`, `Cmd+${n}`, 'number', n))] },
     { label: 'Görünüm', submenu: [
       cmd('Terminali Göster/Gizle', 'Cmd+E', 'toggle-dock'), cmd('Terminali Büyüt/Küçült', 'Shift+Cmd+E', 'max-dock'),
-      cmd('Yan Yana Aç', 'Cmd+D', 'split'), sep,
+      cmd('Yan Yana Aç', 'Cmd+D', 'split'), cmd('İstatistikleri Göster/Gizle', 'Cmd+I', 'stats'), sep,
       cmd('Yazıyı Büyüt', 'Cmd+Plus', 'font', 1), cmd('Yazıyı Küçült', 'Cmd+-', 'font', -1), cmd('Yazıyı Sıfırla', 'Cmd+0', 'font', 0), sep,
       cmd('Sesi Aç/Kapat', 'Shift+Cmd+M', 'mute'), { role: 'togglefullscreen', label: 'Tam Ekran' }] },
     { label: 'Pencere', role: 'window', submenu: [{ role: 'minimize', label: 'Küçült' }, { role: 'zoom', label: 'Yakınlaştır' }] },
@@ -199,7 +202,9 @@ app.on('will-quit', async (e) => {
 app.on('activate', () => showWindow());
 app.whenReady().then(() => {
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
-  hooks = startHookServer(app.getPath('userData'), (id, name, data) => { if (ptys.has(id)) send('hook', id, name, data); });
+  hooks = startHookServer(app.getPath('userData'), (id, name, data) => { if (ptys.has(id)) send('hook', id, name, data); }, {
+    script: path.join(SHELL_DIR, 'statusline.sh'), onStatus: (id, data) => { if (ptys.has(id)) send('limits', id, data); },
+  });
   buildMenu();
   createWindow();
 });
