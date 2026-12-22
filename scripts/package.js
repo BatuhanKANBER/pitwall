@@ -17,7 +17,9 @@ run('/bin/cp', '-cR', path.join(dist, 'Electron.app'), target);
 
 // uygulama dosyaları
 const app = path.join(res, 'app');
-for (const p of ['src/main', 'src/shared', 'src/shell', 'dist']) fs.cpSync(path.join(root, p), path.join(app, p), { recursive: true });
+for (const p of ['src/main', 'src/shared', 'src/shell', 'dist']) fs.cpSync(path.join(root, p), path.join(app, p), { recursive: true, filter: (f) => !/\/\.(zsh_history|zsh_sessions|DS_Store)$/.test(f) });
+// Dağıtılan pakette Electron ve Chromium lisansları da bulunsun.
+for (const f of ['LICENSE', 'LICENSES.chromium.html']) fs.copyFileSync(path.join(dist, f), path.join(res, f));
 for (const p of ['package.json', 'lib', 'LICENSE', `prebuilds/darwin-${process.arch}`]) {
   fs.cpSync(path.join(root, 'node_modules/node-pty', p), path.join(app, 'node_modules/node-pty', p), { recursive: true });
 }
