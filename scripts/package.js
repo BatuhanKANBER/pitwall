@@ -23,6 +23,12 @@ for (const f of ['LICENSE', 'LICENSES.chromium.html']) fs.copyFileSync(path.join
 for (const p of ['package.json', 'lib', 'LICENSE', `prebuilds/darwin-${process.arch}`]) {
   fs.cpSync(path.join(root, 'node_modules/node-pty', p), path.join(app, 'node_modules/node-pty', p), { recursive: true });
 }
+// macOS'te hiç yüklenmeyen dosyalar: testler, kaynak haritaları ve Windows kodu.
+const ptyLib = path.join(app, 'node_modules/node-pty/lib');
+for (const f of fs.readdirSync(ptyLib, { recursive: true })) if (/\.map$|\.test\.js$|(^|\/)(windows|conpty)[^/]*\.js$/i.test(f)) fs.rmSync(path.join(ptyLib, f), { force: true });
+// Chromium'un kendi metinleri: Türkçe ve İngilizce yeter, diğer dillerde İngilizceye düşer.
+const locales = path.join(target, 'Contents/Frameworks/Electron Framework.framework/Versions/A/Resources');
+for (const f of fs.readdirSync(locales)) if (f.endsWith('.lproj') && !['en.lproj', 'tr.lproj'].includes(f)) fs.rmSync(path.join(locales, f), { recursive: true });
 fs.chmodSync(path.join(app, `node_modules/node-pty/prebuilds/darwin-${process.arch}/spawn-helper`), 0o755);
 fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name: pkg.name, productName: pkg.productName, version: pkg.version, main: pkg.main }));
 fs.rmSync(path.join(res, 'default_app.asar'), { force: true });
@@ -44,5 +50,24 @@ set('CFBundleShortVersionString', pkg.version); set('CFBundleVersion', pkg.versi
 set('LSApplicationCategoryType', 'public.app-category.developer-tools');
 run('codesign', '--force', '--deep', '--sign', '-', target);
 run('codesign', '--verify', '--deep', '--strict', target);
+
+// Dağıtım: LZMA sıkıştırmalı disk imajı, zip'ten yaklaşık dörtte bir küçük.
+const dmg = path.join(root, 'release', `Pit-Wall-${pkg.version}-mac-${process.arch}.dmg`);
+const vol = path.join(tmp, 'vol'), raw = path.join(tmp, 'raw.dmg');
+// `makehybrid` dosyalara Finder bilgisi ekleyip imzayı bozuyor; bu yüzden boş imaja kopyala.
+fs.mkdirSync(vol);
+run('hdiutil', 'create', '-quiet', '-size', '400m', '-fs', 'HFS+', '-volname', pkg.productName, raw);
+run('hdiutil', 'attach', '-quiet', '-nobrowse', '-noautoopen', '-mountpoint', vol, raw);
+try {
+  run('ditto', target, path.join(vol, path.basename(target)));
+  fs.symlinkSync('/Applications', path.join(vol, 'Applications'));
+  run('codesign', '--verify', '--deep', '--strict', path.join(vol, path.basename(target)));
+} finally {
+  // Spotlight diski kısa süre meşgul tutabiliyor.
+  for (let i = 1; ; i++) try { run('hdiutil', 'detach', '-quiet', vol); break; } catch (e) { if (i === 10) throw e; spawnSync('sleep', ['1']); }
+}
+fs.rmSync(dmg, { force: true });
+run('hdiutil', 'convert', '-quiet', raw, '-format', 'ULMO', '-o', dmg);
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('Hazır:', target);
+console.log('Hazır:', dmg);
