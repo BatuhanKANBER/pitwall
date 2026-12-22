@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BatuhanKANBER/pitwall/releases/download/v0.1.0/Pit-Wall-0.1.0-mac-arm64.zip"><b>⬇️ Pit Wall'u indir (macOS, Apple Silicon)</b></a><br>
-  <sub>Sürüm 0.1.0 · 115 MB · <a href="https://github.com/BatuhanKANBER/pitwall/releases">Tüm sürümler</a></sub>
+  <a href="https://github.com/BatuhanKANBER/pitwall/releases/latest/download/Pit-Wall-mac-arm64.dmg"><b>⬇️ Pit Wall'u indir (macOS, Apple Silicon)</b></a><br>
+  <sub>86 MB · <a href="https://github.com/BatuhanKANBER/pitwall/releases">Tüm sürümler</a></sub>
 </p>
 
 ![Pit Wall: garaj, pist ve pit](docs/genel.png)
@@ -28,8 +28,8 @@ Bir araç pite girince sesli uyarı alırsın. Uygulama arka plandaysa macOS bil
 
 **Gerekenler:** Apple Silicon (M serisi) Mac, macOS 13 veya üstü ve [Claude Code](https://claude.com/claude-code). Intel Mac'lerde çalışmaz.
 
-1. [Uygulamayı indir](https://github.com/BatuhanKANBER/pitwall/releases/download/v0.1.0/Pit-Wall-0.1.0-mac-arm64.zip) ve zip dosyasını aç.
-2. `Pit Wall.app` dosyasını **Uygulamalar** klasörüne taşı.
+1. [Uygulamayı indir](https://github.com/BatuhanKANBER/pitwall/releases/latest/download/Pit-Wall-mac-arm64.dmg) ve DMG dosyasını aç.
+2. **Pit Wall**'u yanındaki **Applications** (Uygulamalar) klasörüne sürükle.
 3. Uygulamayı aç. macOS ilk açılışta engeller, çünkü uygulama Apple tarafından onaylanmış (notarize) değil. **Sistem Ayarları → Gizlilik ve Güvenlik** bölümüne gidip **Yine de Aç**'a bas. Bunu bir kez yapman yeterli.
 
 ## İlk turun
@@ -44,6 +44,16 @@ Bir araca tıklayınca terminali pistin altında açılır. Aradaki çizgiyi sü
 
 ![Pistin altında açık terminal](docs/terminal.png)
 
+## Canlı istatistikler
+
+Sağ alttaki panel kendiliğinden güncellenir:
+
+- **Limitler:** Claude aboneliğinin 5 saatlik ve haftalık limitinin ne kadarı doldu, ne zaman sıfırlanacak.
+- **Seçili terminal:** Çalışma ve bekleme süresi, verilen iş, araç çağrısı, token ve bağlam doluluğu. Açık terminal yoksa hepsinin toplamı görünür.
+- **Claude kullanımı:** Bugünün ya da son 7 günün token'ları, günlere ve modellere göre.
+
+Veriler bilgisayarındaki Claude Code kayıtlarından okunur, hiçbir yere gönderilmez. Limitler yalnızca abonelikte ve ilk yanıttan sonra görünür. Paneli **⌘I** ile gizleyebilirsin.
+
 ## Kısayollar
 
 | Kısayol | İşlev |
@@ -56,6 +66,7 @@ Bir araca tıklayınca terminali pistin altında açılır. Aradaki çizgiyi sü
 | ⌘F, ⌘K, ⌘W | Bul, temizle, kapat |
 | ⌘+ / ⌘- / ⌘0 | Yazıyı büyüt, küçült, sıfırla |
 | ⇧Enter | Claude'da yeni satır |
+| ⌘I | İstatistikleri göster/gizle |
 | ⇧⌘M | Sesi aç/kapat |
 
 ## Sık sorulanlar
@@ -67,7 +78,7 @@ Hayır. Kırmızı düğme yalnızca pencereyi gizler. Terminaller, uygulamadan 
 Araçların klasör, ad ve renkleriyle geri gelir. Önceki Claude konuşmasını sürdürmek için garajdaki aracın üzerine gelip **Devam et**'e bas. Diğer komutları yeniden başlatman gerekir.
 
 **Claude ayarlarım değişir mi?**
-Hayır. `~/.claude/settings.json` dosyana dokunulmaz.
+Hayır. `~/.claude/settings.json` dosyana dokunulmaz. Kendi durum satırın varsa o da çalışmaya devam eder.
 
 **Claude dışındaki programlarla çalışır mı?**
 Evet, her terminal komutu çalışır. Zil (BEL), OSC 9 ya da OSC 777 ile bildirim gönderen programlar da aracı pite sokar.
@@ -83,7 +94,7 @@ cd pitwall
 npm install
 npm start          # geliştirme
 npm test           # durum makinesi testleri
-npm run package    # release/Pit Wall.app
+npm run package    # release/ içine uygulama ve DMG
 ```
 
 ### Kod yapısı
@@ -91,6 +102,8 @@ npm run package    # release/Pit Wall.app
 - `src/shell`: Terminaldeki `claude` komutunu, durum hook'larını içeren ek bir `--settings` dosyasıyla başlatır. zsh ve bash desteklenir.
 - `src/main/hooks.js`: Hook'ları yalnızca kullanıcının erişebildiği yerel bir Unix soketinden dinler.
 - `src/shared/state.js`: Garaj, pist ve pit arasındaki geçiş kuralları. Esc ile kesme hook üretmediği için pencere başlığı da izlenir.
+- `src/main/usage.js`: Token kullanımını yerel konuşma kayıtlarından ayrı bir iş parçacığında toplar.
+- `src/shell/statusline.sh`: Limitleri Claude'un durum satırı verisinden alır.
 - `src/renderer/scene.js`: Araçların hareketi. `track.js` pisti, `car.js` aracı ve ekibi çizer.
 
 </details>
