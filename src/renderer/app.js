@@ -50,18 +50,18 @@ function save() {
 }
 
 // ---------- araç yaşam döngüsü ----------
-async function createCar({ cwd, name, livery, claude = false, num, named, session }) {
+async function createCar({ cwd, name, livery, claude = false, num, named, session, boot = claude ? 'claude' : null }) {
   const used = new Set([...cars.values()].map((c) => c.num));
   if (!num || used.has(num)) for (num = 1; used.has(num); num++);
   if (livery == null) livery = freeLivery();
   const id = Math.random().toString(36).slice(2, 10).padEnd(8, 'x');
-  const c = { id, num, cwd, name: name || state.base(cwd) || 'ev', named: named ?? !!name, livery: livery % LIVERIES.length, branch: '', resume: session || null, st: state.initial({ since: Date.now() }), boot: claude };
+  const c = { id, num, cwd, name: name || state.base(cwd) || 'ev', named: named ?? !!name, livery: livery % LIVERIES.length, branch: '', resume: session || null, st: state.initial({ since: Date.now() }), boot };
   c.term = new Term(id, settings.font, {
     event: (ev) => dispatch(c, ev), link: (u) => pw.openExternal(u), claude: () => c.st.claude,
     cwd: (p) => {
       if (p !== c.cwd) { c.cwd = p; if (!c.named) c.name = state.base(p) || '/'; save(); }
       pw.branch(p).then((b) => { c.branch = b; refresh(c); });
-      if (c.boot) { c.boot = false; setTimeout(() => pw.write(id, 'claude\r'), 80); }
+      if (c.boot) { const run = c.boot; c.boot = null; setTimeout(() => pw.write(id, run + '\r'), 80); }
     },
   });
   buildCards(c);
@@ -69,7 +69,7 @@ async function createCar({ cwd, name, livery, claude = false, num, named, sessio
   const r = await pw.spawn({ id, cwd, cols: 110, rows: 30 });
   c.cwd = r.cwd;
   // Kabuk entegrasyonu yoksa (ör. fish) istem haberi gelmez; yine de Claude'u başlat.
-  if (claude) setTimeout(() => { if (c.boot && cars.has(id)) { c.boot = false; pw.write(id, 'claude\r'); } }, 4000);
+  if (boot) setTimeout(() => { if (c.boot && cars.has(id)) { const run = c.boot; c.boot = null; pw.write(id, run + '\r'); } }, 4000);
   if (c.term.opened) pw.resize(id, c.term.x.cols, c.term.x.rows);
   render(); save();
   return c;
@@ -349,6 +349,7 @@ async function main() {
   $('view').addEventListener('click', (e) => { if (e.target.closest('button')) return; const id = at(e); if (id) openCar(id, e.metaKey); });
   $('view').addEventListener('mousemove', (e) => { if (e.target.closest('button')) return; const id = at(e); scene.hover = id; $('view').style.cursor = id ? 'pointer' : ''; });
   matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { scene.repaint(); relayout(); });
+  // state.json'daki `boot` komutu bir kez çalışır; save() onu geri yazmaz.
   for (const c of saved?.cars || []) await createCar(c);
   render();
 }
