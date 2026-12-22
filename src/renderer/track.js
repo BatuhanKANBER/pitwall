@@ -35,9 +35,14 @@ export function sampled(points, n) {
 
 export function makeTrack(rect) {
   const { x, y, w, h } = rect;
-  const width = Math.max(22, Math.min(46, Math.min(w * 0.75, h) * 0.078));
-  const pad = width * 0.75;
-  const P = LAYOUT.map(([u, v]) => [x + pad + u * (w - pad * 2), y + pad + v * (h - pad * 2)]);
+  const width = Math.max(28, Math.min(46, Math.min(w * 0.75, h) * 0.078));
+  const pad = width * 0.75, iw = w - pad * 2, ih = h - pad * 2;
+  // Panel basıkken pist ezilmesin: uçlardaki virajlar oranını korur, yalnızca aradaki düzlükler uzar.
+  const END = 0.3, end = Math.min(iw, ih * 1.3), flat = 1 - end / iw;
+  const mapX = (u) => x + pad + (u < END ? u * end : u > 1 - END ? iw - (1 - u) * end : END * end + ((u - END) / (1 - END * 2)) * (iw - END * 2 * end));
+  // Düzlüklerdeki kıvrımlar da basıklık arttıkça yatışır, ortadaki tabloya yer kalır.
+  const mapY = (u, v) => y + pad + (u > END && u < 1 - END ? v + ((v < 0.5 ? 0.08 : 0.92) - v) * flat : v) * ih;
+  const P = LAYOUT.map(([u, v]) => [mapX(u), mapY(u, v)]);
   const dense = [];
   for (let i = 0; i < P.length; i++) {
     const g = (k) => P[(i + k + P.length) % P.length];
@@ -68,15 +73,18 @@ export function makeTrack(rect) {
     };
   };
   const nearest = (u, v) => {
-    const px = x + pad + u * (w - pad * 2), py = y + pad + v * (h - pad * 2);
+    const px = mapX(u), py = mapY(u, v);
     let best = 0, bd = Infinity;
     pts.forEach((p, i) => { const d = Math.hypot(p[0] - px, p[1] - py); if (d < bd) { bd = d; best = i; } });
     return best / N;
   };
+  // Ortadaki tablo, en basık hâlde bile asfalta ve çakıla değmesin.
+  const left = Math.max(mapX(0.19), mapX(0.115) + width * 1.15), right = Math.min(mapX(0.81), mapX(0.89) - width * 1.15);
+  const top = Math.max(y + h * 0.27, mapY(0.57, 0.20) + width * 0.5 + 4), bottom = Math.min(y + h * 0.77, mapY(0.48, 0.86) - width * 0.5 - 4);
   return {
     rect, width, total, pts, ang, curv, at,
     pitIn: nearest(0.95, 0.72), pitOut: nearest(0.95, 0.30), garageOut: nearest(0.055, 0.26), garageIn: nearest(0.05, 0.70),
-    infield: { x: x + w * 0.205, y: y + h * 0.27, w: w * 0.59, h: h * 0.5 },
+    infield: { x: left, y: top, w: right - left, h: bottom - top },
   };
 }
 
