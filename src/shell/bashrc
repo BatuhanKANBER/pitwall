@@ -1,0 +1,9 @@
+[ -r /etc/profile ] && . /etc/profile
+if [ -r ~/.bash_profile ]; then . ~/.bash_profile
+elif [ -r ~/.bash_login ]; then . ~/.bash_login
+elif [ -r ~/.profile ]; then . ~/.profile
+elif [ -r ~/.bashrc ]; then . ~/.bashrc; fi
+. "$PITWALL_SHELL_DIR/integration.sh"
+_pw_precmd() { printf '\e]7770;cwd=%s\a' "$PWD"; }
+PROMPT_COMMAND="_pw_precmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+PS0='\e]7770;run=komut\a'"$PS0"

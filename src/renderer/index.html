@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:">
+<title>Pit Wall</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <h1>Pit Wall</h1>
+  <p class="control" id="control" role="status" aria-live="polite"></p>
+  <div class="top-actions">
+    <button class="icon" id="mute" aria-label="Sesi kapat" title="Ses (⇧⌘M)"></button>
+    <button class="primary" id="new">Yeni araç <kbd>⌘N</kbd></button>
+  </div>
+</header>
+<main>
+  <section class="col garage" aria-label="Garaj">
+    <div class="col-head"><h2>Garaj</h2><span class="count" id="n-idle">0</span></div>
+    <div class="list" id="garage"></div>
+  </section>
+  <section class="center" id="center">
+    <div class="view" id="view">
+      <div class="infield" id="infield">
+        <div class="tower" id="tower"></div>
+        <p class="empty" id="track-empty"></p>
+      </div>
+    </div>
+    <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Terminal yüksekliği" hidden></div>
+    <div class="dock" id="dock" hidden></div>
+  </section>
+  <section class="col pit" aria-label="Pit">
+    <div class="col-head"><h2>Pit</h2><span class="count" id="n-pit">0</span><button class="next" id="next" hidden>Sıradaki <kbd>⌘J</kbd></button></div>
+    <div class="list" id="pit"></div>
+    <p class="empty" id="pit-empty">Pit boş. İzin isteyen, işini bitiren ya da bildirim gönderen araçlar buraya girer.</p>
+  </section>
+</main>
+<canvas id="ground" aria-hidden="true"></canvas>
+<canvas id="overlay" aria-hidden="true"></canvas>
+<dialog id="dialog" aria-labelledby="dlg-title">
+  <form method="dialog" id="form">
+    <h2 id="dlg-title">Yeni araç</h2>
+    <label class="field"><span>Klasör</span>
+      <span class="row"><input id="f-cwd" autocomplete="off" spellcheck="false" required><button type="button" id="f-pick">Seç…</button></span></label>
+    <div class="recents" id="f-recents"></div>
+    <label class="field"><span>Ad</span><input id="f-name" autocomplete="off" maxlength="40"></label>
+    <fieldset><legend>Renk düzeni</legend><div class="liveries" id="f-liveries"></div></fieldset>
+    <label class="switch"><input type="checkbox" id="f-claude"><span>Açılınca Claude'u başlat</span></label>
+    <div class="actions"><button type="button" id="f-cancel">Vazgeç</button><button class="primary" type="submit">Garaja al</button></div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
