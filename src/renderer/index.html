@@ -11,6 +11,7 @@
   <h1>Pit Wall</h1>
   <p class="control" id="control" role="status" aria-live="polite"></p>
   <div class="top-actions">
+    <button class="icon" id="palette" aria-label="Terminal renkleri" title="Terminal renkleri (⌘,)"></button>
     <button class="icon" id="mute" aria-label="Sesi kapat" title="Ses (⇧⌘M)"></button>
     <button class="primary" id="new">Yeni araç <kbd>⌘N</kbd></button>
   </div>
@@ -60,6 +61,20 @@
     <fieldset><legend>Renk düzeni</legend><div class="liveries" id="f-liveries"></div></fieldset>
     <label class="switch"><input type="checkbox" id="f-claude"><span>Açılınca Claude'u başlat</span></label>
     <div class="actions"><button type="button" id="f-cancel">Vazgeç</button><button class="primary" type="submit">Garaja al</button></div>
+  </form>
+</dialog>
+<dialog id="colors" aria-labelledby="col-title">
+  <form method="dialog" id="col-form">
+    <h2 id="col-title">Terminal renkleri</h2>
+    <fieldset><legend>Tema</legend><div class="themes" id="col-themes"></div></fieldset>
+    <fieldset><legend>Kendi renklerin</legend><div class="swatches">
+      <label><input type="color" name="background"><span>Arka plan</span></label>
+      <label><input type="color" name="foreground"><span>Yazı</span></label>
+      <label><input type="color" name="cursor"><span>İmleç</span></label>
+      <button type="button" id="col-reset">Temaya dön</button>
+    </div></fieldset>
+    <div class="preview" id="col-preview" aria-hidden="true"></div>
+    <div class="actions"><button type="button" id="col-cancel">Vazgeç</button><button class="primary" type="submit" value="ok">Kaydet</button></div>
   </form>
 </dialog>
 <script src="app.js"></script>

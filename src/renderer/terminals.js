@@ -6,15 +6,9 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { SearchAddon } from '@xterm/addon-search';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 
-const theme = {
-  background: '#0e1314', foreground: '#e4e9e3', cursor: '#ffd23f', cursorAccent: '#0e1314', selectionBackground: '#48606b',
-  black: '#1b2225', red: '#ff6b5e', green: '#5fdc94', yellow: '#ffd23f', blue: '#6ea3ff', magenta: '#c79bff', cyan: '#62d6d6', white: '#d8ded8',
-  brightBlack: '#77858a', brightRed: '#ff8f85', brightGreen: '#8df0b4', brightYellow: '#ffe180', brightBlue: '#9bc0ff', brightMagenta: '#dcc0ff', brightCyan: '#95ecec', brightWhite: '#ffffff',
-};
-
 export class Term {
   // on: { event(ev), cwd(path), link(url), claude() }
-  constructor(id, fontSize, on) {
+  constructor(id, fontSize, theme, on) {
     this.id = id;
     this.el = document.createElement('div');
     this.el.className = 'term';
@@ -67,5 +61,6 @@ export class Term {
   hide() { this.ro.disconnect(); this.gl?.dispose(); this.gl = null; this.el.remove(); }
   fit() { if (this.el.clientWidth > 60 && this.el.clientHeight > 40) this.fitAddon.fit(); }
   font(size) { this.x.options.fontSize = size; this.fit(); }
+  colors(theme) { this.x.options.theme = theme; }
   dispose() { this.hide(); this.x.dispose(); }
 }

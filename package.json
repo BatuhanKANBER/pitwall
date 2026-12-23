@@ -1,7 +1,7 @@
 {
   "name": "pitwall",
   "productName": "Pit Wall",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Terminalleri F1 araçları gibi yöneten macOS uygulaması",
   "main": "src/main/main.js",

@@ -167,7 +167,7 @@ function buildMenu() {
     { label: 'Görünüm', submenu: [
       cmd('Terminali Göster/Gizle', 'Cmd+E', 'toggle-dock'), cmd('Terminali Büyüt/Küçült', 'Shift+Cmd+E', 'max-dock'),
       cmd('Yan Yana Aç', 'Cmd+D', 'split'), cmd('İstatistikleri Göster/Gizle', 'Cmd+I', 'stats'), sep,
-      cmd('Yazıyı Büyüt', 'Cmd+Plus', 'font', 1), cmd('Yazıyı Küçült', 'Cmd+-', 'font', -1), cmd('Yazıyı Sıfırla', 'Cmd+0', 'font', 0), sep,
+      cmd('Yazıyı Büyüt', 'Cmd+Plus', 'font', 1), cmd('Yazıyı Küçült', 'Cmd+-', 'font', -1), cmd('Yazıyı Sıfırla', 'Cmd+0', 'font', 0), cmd('Terminal Renkleri…', 'Cmd+,', 'colors'), sep,
       cmd('Sesi Aç/Kapat', 'Shift+Cmd+M', 'mute'), { role: 'togglefullscreen', label: 'Tam Ekran' }] },
     { label: 'Pencere', role: 'window', submenu: [{ role: 'minimize', label: 'Küçült' }, { role: 'zoom', label: 'Yakınlaştır' }] },
   ]));

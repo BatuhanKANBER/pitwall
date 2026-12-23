@@ -5,11 +5,12 @@ import { LIVERIES, drawCar } from './car.js';
 import { play, setMuted } from './sound.js';
 import { StatsPanel } from './statspanel.js';
 import stats from '../shared/stats.js';
+import themes from '../shared/themes.js';
 
 const $ = (id) => document.getElementById(id);
 const pw = window.pw;
 const cars = new Map(); // id -> { id, num, name, named, cwd, livery, branch, resume, st, term, ui }
-const settings = { muted: false, font: 13, dock: 0.56, autoClaude: true, recents: [], stats: { hidden: false, week: false } };
+const settings = { muted: false, font: 13, dock: 0.56, autoClaude: true, recents: [], colors: { theme: 'pitwall' }, stats: { hidden: false, week: false } };
 let home = '';
 let open = []; // kokpitte görünen terminaller, en fazla 3
 let active = null;
@@ -23,6 +24,7 @@ function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.
 function put(n, text) { if (n.textContent !== text) n.textContent = text; }
 const PATHS = {
   close: 'M4 4l8 8M12 4l-8 8', split: 'M2.5 3h11v10h-11zM8 3v10', max: 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5l-4.5 4.5M2.5 13.5l4.5-4.5', down: 'M3.5 6l4.5 4.5L12.5 6',
+  palette: 'M8 2.2c2.4 2.8 4.2 5 4.2 7.2a4.2 4.2 0 0 1-8.4 0C3.8 7.2 5.6 5 8 2.2zM6 9.6a2 2 0 0 0 2 2',
   sound: 'M2.5 6v4h2.5l3.5 3V3L5 6zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9', mute: 'M2.5 6v4h2.5l3.5 3V3L5 6zM11 6l3.5 4M14.5 6L11 10',
 };
 function icon(name) {
@@ -59,7 +61,7 @@ async function createCar({ cwd, name, livery, claude = false, num, named, sessio
   if (livery == null) livery = freeLivery();
   const id = Math.random().toString(36).slice(2, 10).padEnd(8, 'x');
   const c = { id, num, cwd, name: name || state.base(cwd) || 'ev', named: named ?? !!name, livery: livery % LIVERIES.length, branch: '', resume: session || null, st: state.initial({ since: Date.now() }), stat: stats.fresh(), boot };
-  c.term = new Term(id, settings.font, {
+  c.term = new Term(id, settings.font, themes.resolve(settings.colors), {
     event: (ev) => dispatch(c, ev), link: (u) => pw.openExternal(u), claude: () => c.st.claude,
     cwd: (p) => {
       if (p !== c.cwd) { c.cwd = p; if (!c.named) c.name = state.base(p) || '/'; save(); }
@@ -280,7 +282,7 @@ function find() {
 
 // ---------- komutlar ----------
 function command(name, arg) {
-  if ($('dialog').open) return;
+  if (document.querySelector('dialog[open]')) return;
   const list = byNum();
   switch (name) {
     case 'new': return showDialog();
@@ -298,6 +300,7 @@ function command(name, arg) {
       return next ? openCar(next.id, true) : undefined;
     }
     case 'font': settings.font = arg ? Math.max(9, Math.min(24, settings.font + arg)) : 13; cars.forEach((c) => c.term.font(settings.font)); return save();
+    case 'colors': return showColors();
     case 'clear': return cars.get(active)?.term.x.clear();
     case 'find': return find();
     case 'stats': return panel.toggle();
@@ -331,6 +334,39 @@ $('form').onsubmit = () => {
   });
 };
 
+// ---------- terminal renkleri ----------
+function applyColors(pick) {
+  const c = themes.resolve(pick);
+  document.documentElement.style.setProperty('--term', c.background);
+  cars.forEach((car) => car.term.colors(c));
+}
+// Seçim terminallerde anında görünür; Kaydet'e basılmazsa eski renklere dönülür.
+function showColors() {
+  const form = $('col-form'), dlg = $('colors');
+  let pick = themes.normalize(settings.colors);
+  const paint = (node, c) => { node.style.background = c.background; node.style.color = c.foreground; };
+  const span = (text, color) => { const s = el('span', '', text); if (color) s.style.color = color; return s; };
+  const show = () => {
+    const c = themes.resolve(pick), box = $('col-preview'), cursor = span(' '); cursor.style.background = c.cursor;
+    for (const k of themes.CUSTOM) form.elements[k].value = c[k];
+    $('col-reset').disabled = Object.keys(pick).length === 1;
+    paint(box, c);
+    box.replaceChildren(span('~/proje', c.blue), span(' (main)', c.magenta), ' npm test\n', span('✓ 24 test geçti', c.green), '  ', span('✗ 1 hata', c.red), '  ', span('! 2 uyarı', c.yellow), '\n', span('~/proje', c.blue), ' ', cursor);
+    applyColors(pick);
+  };
+  $('col-themes').replaceChildren(...Object.entries(themes.THEMES).map(([id, t]) => {
+    const l = el('label'), r = el('input'), dots = el('span', 'dots'); r.type = 'radio'; r.name = 'theme'; r.value = id; r.checked = id === pick.theme;
+    r.onchange = () => { pick = { theme: id }; show(); };
+    dots.append(...['red', 'yellow', 'green', 'blue', 'magenta'].map((k) => { const d = el('i'); d.style.background = t.colors[k]; return d; }));
+    paint(l, t.colors); l.append(r, el('span', '', t.name), dots); return l;
+  }));
+  for (const k of themes.CUSTOM) form.elements[k].oninput = (e) => { pick = themes.normalize({ ...pick, [k]: e.target.value }); show(); };
+  $('col-reset').onclick = () => { pick = { theme: pick.theme }; show(); };
+  $('col-cancel').onclick = () => dlg.close('');
+  dlg.onclose = () => { if (dlg.returnValue === 'ok') { settings.colors = pick; save(); } applyColors(settings.colors); cars.get(active)?.term.x.focus(); };
+  dlg.returnValue = ''; show(); dlg.showModal();
+}
+
 // ---------- başlangıç ----------
 async function main() {
   const { state: saved, home: h } = await pw.load();
@@ -342,6 +378,7 @@ async function main() {
     lane: () => $('pit').getBoundingClientRect().left + 21,
     onLap: (id) => { const c = cars.get(id); if (c) c.laps = (c.laps || 0) + 1; }, onArrive: () => {},
   });
+  settings.colors = themes.normalize(settings.colors); applyColors(settings.colors);
   settings.stats = { hidden: false, week: false, ...settings.stats };
   panel = new StatsPanel({ root: $('stats'), usage: pw.usage, car: () => cars.get(active), cars: () => [...cars.values()], changed: () => { scene.settle(); save(); }, saved: save }, settings.stats);
   showMute(); layoutDock();
@@ -351,7 +388,7 @@ async function main() {
   pw.onExit((id) => { const c = cars.get(id); if (c) { control(c, 'yarıştan çekildi, terminal kapandı'); removeCar(id); } });
   pw.onCommand(command);
   pw.onVisible((v) => { scene.running = v; scene.dirty = true; });
-  $('new').onclick = () => showDialog(); $('mute').onclick = () => command('mute'); $('next').onclick = () => command('next-pit');
+  $('new').onclick = () => showDialog(); $('mute').onclick = () => command('mute'); $('palette').append(icon('palette')); $('palette').onclick = () => command('colors'); $('next').onclick = () => command('next-pit');
   addEventListener('resize', layoutDock);
   for (const n of ['garage', 'pit']) $(n).addEventListener('scroll', () => { scene.dirty = true; });
   const at = (e) => scene.hit(e.clientX, e.clientY);

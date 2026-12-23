@@ -166,3 +166,13 @@ fieldset { border: 0; padding: 0; } .liveries { display: grid; grid-template-col
 .liveries label:has(:checked) { box-shadow: 0 0 0 2px var(--flag); } .liveries label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
 .switch { display: flex; align-items: center; gap: 9px; } .switch input { width: 17px; height: 17px; accent-color: var(--flag); }
 .actions { display: flex; justify-content: flex-end; gap: 8px; } .actions button { padding: 7px 15px; }
+
+/* terminal renkleri */
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 6px; }
+.themes label { position: relative; display: grid; gap: 7px; padding: 10px 11px; border-radius: 8px; border: 1px solid var(--line); font-weight: 600; font-size: 13px; }
+.themes input { position: absolute; opacity: 0; } .dots { display: flex; gap: 5px; } .dots i { width: 11px; height: 11px; border-radius: 50%; }
+.themes label:has(:checked) { box-shadow: 0 0 0 2px var(--flag); } .themes label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
+.swatches { display: flex; align-items: center; gap: 14px; margin-top: 6px; font-size: 13px; } .swatches label { display: flex; align-items: center; gap: 7px; }
+.swatches input[type=color] { width: 30px; height: 26px; padding: 2px; cursor: default; } .swatches button { margin-left: auto; font-size: 12.5px; padding: 3px 9px; }
+button:disabled { opacity: .45; pointer-events: none; }
+.preview { padding: 11px 13px; border-radius: 8px; border: 1px solid var(--line); font: 12.5px/1.5 "SF Mono", Menlo, Monaco, monospace; white-space: pre; overflow: hidden; }

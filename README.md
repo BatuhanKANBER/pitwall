@@ -44,6 +44,12 @@ Bir araca tıklayınca terminali pistin altında açılır. Aradaki çizgiyi sü
 
 ![Pistin altında açık terminal](docs/terminal.png)
 
+## Terminal renkleri
+
+**⌘,** ile ya da üst çubuktaki damla simgesiyle renk penceresini aç. Hazır temalardan birini (Pit Wall, Siyah, Dracula, Nord, Solarized, Açık) seç, istersen arka plan, yazı ve imleç rengini kendin belirle. Değişiklik açık terminallerde anında görünür, seçimin bütün terminallere uygulanır ve saklanır.
+
+<img src="docs/renkler.png" width="480" alt="Terminal renkleri penceresi: altı hazır tema, özel renkler ve önizleme">
+
 ## Canlı istatistikler
 
 Sağ alttaki panel kendiliğinden güncellenir:
@@ -65,6 +71,7 @@ Veriler bilgisayarındaki Claude Code kayıtlarından okunur, hiçbir yere gönd
 | ⌘D ya da ⌘ + tık | Yan yana aç (en fazla 3) |
 | ⌘F, ⌘K, ⌘W | Bul, temizle, kapat |
 | ⌘+ / ⌘- / ⌘0 | Yazıyı büyüt, küçült, sıfırla |
+| ⌘, | Terminal renkleri |
 | ⇧Enter | Claude'da yeni satır |
 | ⌘I | İstatistikleri göster/gizle |
 | ⇧⌘M | Sesi aç/kapat |
